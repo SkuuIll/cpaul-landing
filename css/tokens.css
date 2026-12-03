@@ -1,0 +1,10 @@
+:root {
+  --paper:#f3f1eb; --paper-light:#faf8f3; --paper-dark:#e6e1d7;
+  --ink:#191817; --dark:#121211; --muted:#66615b; --line:#d4cec2;
+  --accent:#c3a469; --accent-dark:#725a2e; --on-dark:#edecea;
+  --dark-muted:#c8c5bf; --dark-rule:#48443b; --focus:#857044;
+  --transparent:transparent; --white:#ffffff;
+  --display:Georgia,'Times New Roman',serif; --body:Arial,Helvetica,sans-serif;
+  --container:1440px; --gutter:clamp(20px,5vw,76px); --gap:clamp(20px,3vw,40px);
+  --section:clamp(72px,9vw,132px); --radius:0;
+}

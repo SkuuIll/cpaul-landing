@@ -37,7 +37,7 @@ if(submitBtn && form){
   function updateSummary(){
     const n=Number(qty.value);
     const summaryEl = document.querySelector('#form-summary');
-    if(summaryEl) summaryEl.textContent=`${garment.value} · ${qty.validity.valid && qty.value ? `${n} ${n===1?'unidad':'unidades'}` : 'Revisá la cantidad'} · ${design.value}`;
+    if(summaryEl) summaryEl.textContent=`${garment.value}, ${qty.validity.valid && qty.value ? `${n} ${n===1?'unidad':'unidades'}` : 'Revisá la cantidad'}, ${design.value}`;
   }
   form.addEventListener('input',updateSummary);
   document.querySelectorAll('[data-product]').forEach(link=>link.addEventListener('click',()=>{garment.value=link.dataset.product;updateSummary();}));
@@ -70,7 +70,7 @@ function showToast(msg){
 }
 
 function copyUrl(){
- const url=window.location.href.split('#')[0];
+ const url='https://cpaul.store/';
  if(navigator.clipboard && navigator.clipboard.writeText){
   navigator.clipboard.writeText(url).then(()=>{showToast('✓ Enlace copiado al portapapeles');}).catch(()=>{fallbackCopy(url);});
  } else {
@@ -81,12 +81,12 @@ function copyUrl(){
 function fallbackCopy(url){
  const input=document.createElement('input');
  input.value=url;
- input.style.cssText='position:fixed;left:-9999px;top:-9999px;opacity:0';
+ input.className='clipboard-fallback';
  document.body.appendChild(input);
  input.focus();
  input.setSelectionRange(0, 99999);
  try{
-  document.execCommand('copy');
+  if(!document.execCommand('copy')) throw new Error('Copy unavailable');
   showToast('✓ Enlace copiado al portapapeles');
  }catch(err){
   showToast('Enlace: '+url);
@@ -98,7 +98,7 @@ async function shareSite(){
  const shareData={
   title:'CPAUL | Indumentaria y bordados con identidad',
   text:'Conocé CPAUL: indumentaria y bordados personalizados desde Charata, Chaco.',
-  url:window.location.href.split('#')[0]
+  url:'https://cpaul.store/'
  };
  if(navigator.share){
   try{
@@ -111,84 +111,29 @@ async function shareSite(){
  }
 }
 
-document.querySelectorAll('.share-trigger').forEach(btn=>btn.addEventListener('click',shareSite));
-document.querySelectorAll('.copy-link-trigger').forEach(btn=>btn.addEventListener('click',copyUrl));
+document.querySelectorAll('.share-trigger').forEach(btn=>{btn.hidden=false;btn.addEventListener('click',shareSite);});
+document.querySelectorAll('.copy-link-trigger').forEach(btn=>{btn.hidden=false;btn.addEventListener('click',copyUrl);});
 
 // Update WhatsApp share link with dynamic URL
 const waShareLink=document.querySelector('.whatsapp-share-link');
 if(waShareLink){
- const currentUrl=window.location.href.split('#')[0];
+ const currentUrl='https://cpaul.store/';
  const waText=encodeURIComponent('Te comparto el sitio de CPAUL, indumentaria y bordados con identidad propia: '+currentUrl);
  waShareLink.href=`https://wa.me/?text=${waText}`;
 }
 
-// Movement active by default, manual toggle only
+// Respect system motion preferences; keep the manual control.
 const motionButton=document.querySelector('.motion-toggle');
-let motionPaused=false;
-let motionFrame=0;
-const depthLayers=[...document.querySelectorAll('[data-depth]')];
-
-function renderDepth(){
- motionFrame=0;
- if(motionPaused)return;
- depthLayers.forEach(el=>{
-  const section=el.closest('section');
-  if(!section)return;
-  const bounds=section.getBoundingClientRect();
-  if(bounds.bottom>0 && bounds.top<innerHeight){
-   const offset=Math.max(-55,Math.min(55,-bounds.top*Number(el.dataset.depth)));
-   el.style.setProperty('--parallax',`${offset.toFixed(1)}px`);
-  }
- });
-}
-
-function requestDepth(){if(!motionFrame && !motionPaused)motionFrame=requestAnimationFrame(renderDepth);}
-
+const motionMedia=window.matchMedia('(prefers-reduced-motion: reduce)');
+let motionPaused=motionMedia.matches;
 function applyMotion(){
  document.body.classList.toggle('motion-paused',motionPaused);
- if(motionButton){
-  motionButton.setAttribute('aria-pressed',String(motionPaused));
-  motionButton.setAttribute('aria-label',motionPaused?'Activar animaciones':'Pausar animaciones');
-  const label=motionButton.querySelector('.motion-label');
-  if(label)label.textContent=motionPaused?'Activar movimiento':'Pausar movimiento';
-  const icon=motionButton.querySelector('.motion-icon');
-  if(icon)icon.textContent=motionPaused?'▷':'Ⅱ';
- }
- if(motionPaused){
-  depthLayers.forEach(el=>el.style.setProperty('--parallax','0px'));
-  document.querySelectorAll('.reveal').forEach(el=>el.classList.remove('pending'));
- } else {
-  requestDepth();
- }
+ if(!motionButton)return;
+ motionButton.setAttribute('aria-pressed',String(motionPaused));
+ motionButton.setAttribute('aria-label',motionPaused?'Activar animaciones':'Pausar animaciones');
+ const label=motionButton.querySelector('.motion-label');
+ if(label)label.textContent=motionPaused?'Activar movimiento':'Pausar movimiento';
 }
-
-if(motionButton){
- motionButton.hidden=false;
- motionButton.addEventListener('click',()=>{
-  motionPaused=!motionPaused;
-  applyMotion();
- });
-}
-
-// Apply initial motion state
+if(motionButton){motionButton.hidden=false;motionButton.addEventListener('click',()=>{motionPaused=!motionPaused;applyMotion();});}
+motionMedia.addEventListener('change',e=>{motionPaused=e.matches;applyMotion();});
 applyMotion();
-
-window.addEventListener('scroll',requestDepth,{passive:true});
-window.addEventListener('resize',requestDepth,{passive:true});
-
-if('IntersectionObserver' in window){
- const observer=new IntersectionObserver(entries=>{
-  entries.forEach(entry=>{
-   if(entry.isIntersecting){
-    entry.target.classList.remove('pending');
-    entry.target.classList.add('in-view');
-    observer.unobserve(entry.target);
-   }
-  });
- },{threshold:0.07,rootMargin:'0px 0px 25px 0px'});
- document.querySelectorAll('.section-heading,.product,.identity-copy,.steps article,.quote-intro,.faq-list,.contact-title,.share-section').forEach(el=>{
-  el.classList.add('reveal');
-  if(el.getBoundingClientRect().top>innerHeight && !motionPaused)el.classList.add('pending');
-  observer.observe(el);
- });
-}
